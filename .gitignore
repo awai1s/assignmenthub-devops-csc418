@@ -1,0 +1,28 @@
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Secrets
+.env
+
+# Local database
+*.db
+
+# Generated reports
+artifacts/*.xml
+test-report.json
+ci-test-report.json
+
+# Editor files
+.vscode/
+
+# Local temporary files
+digest.txt
+New Text Document.txt
+
+# Local receiver reports
+reports/

@@ -1,0 +1,45 @@
+
+services:
+
+  # Assignment submission portal
+  web:
+
+    build:
+      context: .
+
+    container_name: assignmenthub-web
+
+    ports:
+      - "5000:5000"
+
+    environment:
+      FLASK_SECRET_KEY: "local-development-secret"
+      PORTAL_DATABASE: "/data/submissions.db"
+
+    volumes:
+      - .:/app
+      - ./data:/data
+
+    restart: unless-stopped
+
+
+  # Local test report receiver
+  receiver:
+
+    build:
+      context: .
+
+    container_name: assignmenthub-receiver
+
+    command: ["python", "receiver.py"]
+
+    ports:
+      - "127.0.0.1:8765:8765"
+
+    environment:
+      REPORT_PATH: "/reports/test-report.json"
+
+    volumes:
+      - ./reports:/reports
+
+    restart: unless-stopped

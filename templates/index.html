@@ -1,0 +1,157 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AssignmentHub</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<header>
+    <h2>AssignmentHub</h2>
+    <p>CSC418 | DevOps Lab Mid</p>
+</header>
+
+<main>
+
+    <section class="hero">
+        <h1>Assignment Submission Portal</h1>
+        <p>Submit your assignment details and share your work.</p>
+    </section>
+
+    <section class="panel">
+
+        <h2>Submit Your Assignment</h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="success">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('submit') }}"
+              novalidate>
+
+            <label>Student Name</label>
+            <input
+                type="text"
+                name="student_name"
+                value="{{ old.get('student_name', '') }}"
+                placeholder="Enter your name">
+
+            {% if errors.get('student_name') %}
+                <p class="error">{{ errors['student_name'] }}</p>
+            {% endif %}
+
+
+            <label>Registration Number</label>
+            <input
+                type="text"
+                name="registration_number"
+                value="{{ old.get('registration_number', '') }}"
+                placeholder="Enter registration number">
+
+            {% if errors.get('registration_number') %}
+                <p class="error">{{ errors['registration_number'] }}</p>
+            {% endif %}
+
+
+            <label>Assignment Title</label>
+            <input
+                type="text"
+                name="assignment_title"
+                value="{{ old.get('assignment_title', '') }}"
+                placeholder="Enter assignment title">
+
+            {% if errors.get('assignment_title') %}
+                <p class="error">{{ errors['assignment_title'] }}</p>
+            {% endif %}
+
+
+            <label>Submission URL</label>
+            <input
+                type="url"
+                name="submission_url"
+                value="{{ old.get('submission_url', '') }}"
+                placeholder="https://github.com/username/project">
+
+            {% if errors.get('submission_url') %}
+                <p class="error">{{ errors['submission_url'] }}</p>
+            {% endif %}
+
+
+            <button type="submit">
+                Submit Assignment
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <section class="panel">
+
+        <h2>Saved Submissions</h2>
+
+        <p>Total submissions: {{ submissions|length }}</p>
+
+        {% if submissions %}
+
+            <div class="records">
+
+                {% for item in submissions %}
+
+                    <article class="record">
+
+                        <h3>{{ item['assignment_title'] }}</h3>
+
+                        <p>
+                            Student: {{ item['student_name'] }}
+                        </p>
+
+                        <p>
+                            Registration:
+                            {{ item['registration_number'] }}
+                        </p>
+
+                        <a href="{{ item['submission_url'] }}"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            View Assignment
+                        </a>
+
+                        <p class="time">
+                            Submitted: {{ item['submitted_at'] }}
+                        </p>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <p>No submissions have been made yet.</p>
+
+        {% endif %}
+
+    </section>
+
+</main>
+
+<footer>
+    AssignmentHub | DevOps for Cloud Computing
+</footer>
+
+</body>
+</html>
