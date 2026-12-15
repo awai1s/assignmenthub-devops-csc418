@@ -55,7 +55,7 @@ def validate_submission(values):
             parsed = urlsplit(cleaned["submission_url"])
 
             valid = (
-                parsed.scheme in ("http", "https")
+                parsed.scheme not in ("http", "https")
                 and bool(parsed.hostname)
                 and not any(c.isspace() for c in cleaned["submission_url"])
             )
