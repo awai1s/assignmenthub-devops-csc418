@@ -19,13 +19,11 @@ def get_repository_name():
 
 def read_test_results(xml_path):
     results = []
-
     root = ET.parse(xml_path).getroot()
 
     for case in root.findall(".//testcase"):
         name = case.get("name", "unknown")
         classname = case.get("classname", "")
-
         display_name = f"{classname}::{name}" if classname else name
 
         failure = case.find("failure")
@@ -69,16 +67,20 @@ def main():
         "--output",
         default="reports/test-report.json"
     )
+    parser.add_argument(
+        "--exit-code-file",
+        default="artifacts/pytest-exit-code.txt"
+    )
     args = parser.parse_args()
 
     xml_path = Path(args.xml)
     output_path = Path(args.output)
+    exit_code_path = Path(args.exit_code_file)
 
     report_error = None
 
     try:
         tests = read_test_results(xml_path)
-
     except (OSError, ET.ParseError) as exc:
         tests = []
         report_error = str(exc)
@@ -88,11 +90,20 @@ def main():
     failed = sum(t["result"] == "failed" for t in tests)
     skipped = sum(t["result"] == "skipped" for t in tests)
 
-    test_exit_code = os.getenv("TEST_EXIT_CODE", "0")
+    # Read the actual pytest exit code recorded by Jenkins.
+    try:
+        if exit_code_path.is_file():
+            test_exit_code = int(exit_code_path.read_text().strip())
+        elif os.getenv("TEST_EXIT_CODE") is not None:
+            test_exit_code = int(os.getenv("TEST_EXIT_CODE"))
+        else:
+            # Local fallback: infer status from actual XML results.
+            test_exit_code = 1 if failed > 0 else 0
+    except (OSError, ValueError) as exc:
+        test_exit_code = 1
+        report_error = str(exc)
 
-    if failed > 0:
-        status = "failed"
-    elif test_exit_code != "0":
+    if failed > 0 or test_exit_code != 0:
         status = "failed" if total else "error"
     elif report_error or total == 0:
         status = "error"
@@ -103,9 +114,7 @@ def main():
         os.getenv("BRANCH_NAME")
         or os.getenv("GIT_BRANCH")
         or "unknown"
-    )
-
-    branch = branch.removeprefix("origin/")
+    ).removeprefix("origin/")
 
     report = {
         "repository_name": get_repository_name(),
@@ -130,7 +139,6 @@ def main():
     }
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-
     temporary_path = output_path.with_suffix(".tmp")
 
     temporary_path.write_text(

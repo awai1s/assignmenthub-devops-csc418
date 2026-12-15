@@ -13,7 +13,6 @@ pipeline {
     }
 
     environment {
-        TEST_EXIT_CODE = '1'
         RECEIVER_URL = 'http://host.docker.internal:5001/report'
     }
 
@@ -55,12 +54,14 @@ pipeline {
                     int testExitCode = sh(
                         script: '''
                             . .venv/bin/activate
+                            set +e
                             python -m pytest -v tests --junitxml=artifacts/pytest-results.xml
+                            test_exit_code=$?
+                            printf '%s\\n' "$test_exit_code" > artifacts/pytest-exit-code.txt
+                            exit "$test_exit_code"
                         ''',
                         returnStatus: true
                     )
-
-                    env.TEST_EXIT_CODE = testExitCode.toString()
 
                     if (testExitCode != 0) {
                         catchError(
@@ -80,7 +81,8 @@ pipeline {
                     . .venv/bin/activate
                     python scripts/generate_report.py \
                         --xml artifacts/pytest-results.xml \
-                        --output reports/test-report.json
+                        --output reports/test-report.json \
+                        --exit-code-file artifacts/pytest-exit-code.txt
                 '''
             }
         }
@@ -88,7 +90,7 @@ pipeline {
         stage('Archive Artifacts') {
             steps {
                 archiveArtifacts(
-                    artifacts: 'artifacts/pytest-results.xml,reports/test-report.json',
+                    artifacts: 'artifacts/pytest-results.xml,artifacts/pytest-exit-code.txt,reports/test-report.json',
                     fingerprint: true
                 )
             }
@@ -109,7 +111,6 @@ pipeline {
     post {
         always {
             echo "Pipeline execution completed."
-            echo "Test exit code: ${env.TEST_EXIT_CODE}"
             echo "Final build result: ${currentBuild.currentResult}"
         }
     }
